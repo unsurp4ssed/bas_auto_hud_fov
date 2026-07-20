@@ -1,0 +1,169 @@
+-- Script to automatically adjust hud_fov between BaS and Vanilla weapons
+local VANILLA_HUD_FOV = "hud_fov 0.45"  
+local BAS_HUD_FOV     = "hud_fov 0.65"  
+
+-- 1. EXACT MATCHES: The section name must match these EXACTLY.
+-- Put conflicting weapons here (like wpn_colt1911_n) so they don't false-positive vanilla names.
+local bas_exact_matches = {
+
+    ["wpn_ak74_n"] = true,
+    ["wpn_ak74_isg"] = true,
+    ["wpn_ak74_pmc"] = true,
+    
+    ["wpn_ak74m_beard"] = true,
+    ["wpn_ak74m_n"] = true,
+    
+    ["wpn_akm_alpha"] = true,
+    ["wpn_akm_isg"] = true,
+    
+    ["wpn_aks74u_isg"] = true,
+    ["wpn_aks74u_m1_isg"] = true,
+    ["wpn_aks74u_n"] = true,
+    ["wpn_aks74u_tac"] = true,
+    
+    ["wpn_ak12_custom"] = true,
+    ["wpn_ak12_mono"] = true,
+    
+    ["wpn_ar15_freedom"] = true,
+    
+    ["wpn_colt1911_n"] = true,
+    
+    ["wpn_fal_aus"] = true,
+    ["wpn_fal_sa58_osw"] = true,
+    
+    ["wpn_g28"] = true,
+    
+    ["wpn_gauss"] = true,
+    ["wpn_gauss_quest"] = true,
+    
+    ["wpn_glock17_m1"] = true,
+    ["wpn_howa20"] = true,
+    
+    ["wpn_abakan_n"] = true,
+    
+    ["wpn_k98_mod"] = true,
+    ["wpn_k98_mod_silen98"] = true,
+    ["wpn_k98_retrotac"] = true,
+    
+    ["wpn_kiparis_m1"] = true,
+    ["wpn_kiparis_m2"] = true,
+    ["wpn_kiparis_m3"] = true,
+    ["wpn_kiparis_s"] = true,
+    
+    ["wpn_l85_m1"] = true,
+    ["wpn_l85_m2"] = true,
+    ["wpn_l85_m3"] = true,
+    
+    ["wpn_m4_ru556"] = true,
+    ["wpn_m4_skryaga"] = true,
+    ["wpn_m4_tac"] = true,
+    
+    ["wpn_m4a1_siber"] = true,
+    
+    ["wpn_mp153_m1"] = true,
+    
+    ["wpn_adar2_15"] = true,
+    
+    ["wpn_rpk74_16"] = true,
+    
+    ["wpn_saiga12s_isg"] = true,
+    ["wpn_saiga12s_m1"] = true,
+    ["wpn_saiga12s_m2"] = true,
+    
+    ["wpn_scar_l_tac"] = true,
+    
+    ["wpn_sig220_n"] = true,
+    ["wpn_sig220_n_u2p2g0r"] = true,
+    ["wpn_sig220_n_upg220"] = true,
+    
+    ["wpn_sks_b"] = true,
+    ["wpn_sks_molot"] = true,
+    
+    ["wpn_svd_m1"] = true,
+    ["wpds"] = true,
+    ["wpn_svds_pmc"] = true,
+    
+    ["wpn_vintorez_m1"] = true,
+    ["wpn_vintorez_m2"] = true,
+    ["wpn_vintorez_n1"] = true,
+    ["wpn_vintorez_isg"] = true,
+    
+    ["wpn_vz61_scorpion"] = true,
+    ["wpn_vz61_scorpion_m1"] = true,
+    ["wpn_vz61_scorpion_m2"] = true,
+    
+    ["wpn_walther_p99"] = true,
+    ["wpn_walther_p99_mod9"] = true,
+}
+
+-- 2. PARTIAL MATCHES: The script will trigger if the section CONTAINS any of these.
+local bas_partial_matches = {
+    "_bas",
+    "wpn_ak5c",
+    "wpn_dvl",
+    "_sp",
+    "eft",
+    "ks23",
+    "karabiner98k",
+    "korth",
+    "butcher",
+    "siber",
+    "zenit",
+    "pl15",
+    "rem700",
+    "_tac",
+    "sig226",
+    "sr1m",
+    "sr2_",
+    "toz106"
+}
+
+function on_game_start()
+    RegisterScriptCallback("actor_on_hud_animation_play", handle_weapon_change)
+    RegisterScriptCallback("actor_on_item_to_slot", handle_weapon_change)
+end
+
+function handle_weapon_change()
+    CreateTimeEvent("bas_fov_tracker", "update_fov", 0.1, check_weapon_fov)
+end
+
+function check_weapon_fov()
+    local actor = db.actor
+    if not actor then return true end
+
+    local wpn = actor:active_item()
+    if not wpn then 
+        exec_console_cmd(VANILLA_HUD_FOV)
+        return true
+    end
+    
+    if not (wpn.section and type(wpn.section) == "function") then
+        return true
+    end
+
+    local section = wpn:section()
+    if not section then return true end
+    
+    local is_bas = false
+
+    -- Step 1: Check exact matches first (O(1) dictionary lookup - incredibly fast)
+    if bas_exact_matches[section] then
+        is_bas = true
+    else
+        -- Step 2: Fallback to partial matching if no exact match is found
+        for i = 1, #bas_partial_matches do
+            if string.find(section, bas_partial_matches[i], 1, true) then
+                is_bas = true
+                break
+            end
+        end
+    end
+    
+    if is_bas then
+        exec_console_cmd(BAS_HUD_FOV)
+    else
+        exec_console_cmd(VANILLA_HUD_FOV)
+    end
+
+    return true
+end
