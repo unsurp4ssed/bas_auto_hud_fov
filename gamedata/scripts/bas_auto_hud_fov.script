@@ -37,6 +37,8 @@ local bas_exact_matches = {
     ["wpn_gauss_quest"] = true,
     
     ["wpn_glock17_m1"] = true,
+    ["wpn_glock17"] = true,
+    
     ["wpn_howa20"] = true,
     
     ["wpn_abakan_n"] = true,
