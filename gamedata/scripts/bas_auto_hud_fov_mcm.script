@@ -1,6 +1,34 @@
+-- Default Fallbacks
+local defaults = {
+    mcm_bas_fov = 0.65,
+    mcm_vanilla_fov = 0.45
+}
+
 -- Script to automatically adjust hud_fov between BaS and Vanilla weapons
-local VANILLA_HUD_FOV = "hud_fov 0.45"  
-local BAS_HUD_FOV     = "hud_fov 0.65"  
+local VANILLA_HUD_FOV = "hud_fov " .. defaults.mcm_vanilla_fov
+local BAS_HUD_FOV     = "hud_fov " .. defaults.mcm_bas_fov
+
+function on_mcm_load()
+    local options = {
+        id = "bas_auto_hud_fov",
+        sh = true,
+        gr = {
+            { id = "title", type = "slide", link = "ui_options_slider_player", text = "ui_mcm_bas_auto_hud_fov_title", size = { 512, 50 }, spacing = 20 },
+            { id = "mcm_bas_fov", type = "track", val = 2, min = 0.1, max = 0.9, step = 0.01, def = defaults.mcm_bas_fov },
+            { id = "mcm_vanilla_fov", type = "track", val = 2, min = 0.1, max = 0.9, step = 0.01, def = defaults.mcm_vanilla_fov },
+        }
+    }
+    return options
+end
+
+function on_option_change() 
+    if ui_mcm then
+        BAS_HUD_FOV     = "hud_fov " .. (ui_mcm.get("bas_auto_hud_fov/mcm_bas_fov") or defaults.mcm_bas_fov)
+        VANILLA_HUD_FOV = "hud_fov " .. (ui_mcm.get("bas_auto_hud_fov/mcm_vanilla_fov") or defaults.mcm_vanilla_fov)
+    end
+end
+
+
 
 -- 1. EXACT MATCHES: The section name must match these EXACTLY.
 -- Put conflicting weapons here (like wpn_colt1911_n) so they don't false-positive vanilla names.
@@ -19,6 +47,7 @@ local bas_exact_matches = {
     ["wpn_aks74u_isg"] = true,
     ["wpn_aks74u_m1_isg"] = true,
     ["wpn_aks74u_n"] = true,
+    ["wpn_ak74u_n1"] = true,
     ["wpn_aks74u_tac"] = true,
     
     ["wpn_ak12_custom"] = true,
@@ -121,8 +150,10 @@ local bas_partial_matches = {
 }
 
 function on_game_start()
+    on_option_change()
     RegisterScriptCallback("actor_on_hud_animation_play", handle_weapon_change)
     RegisterScriptCallback("actor_on_item_to_slot", handle_weapon_change)
+    RegisterScriptCallback("on_option_change", on_option_change)
 end
 
 function handle_weapon_change()
