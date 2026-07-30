@@ -42,6 +42,7 @@ local bas_exact_matches = {
     ["wpn_ak74m_n"] = true,
     
     ["wpn_akm_alpha"] = true,
+    ["wpn_akm_alfa"] = true,
     ["wpn_akm_isg"] = true,
     
     ["wpn_aks74u_isg"] = true,
@@ -51,7 +52,10 @@ local bas_exact_matches = {
     ["wpn_aks74u_tac"] = true,
     
     ["wpn_ak12_custom"] = true,
+    ["wpn_ak12_custom_mono_kit"] = true,
     ["wpn_ak12_mono"] = true,
+    ["wpn_ak12_mono_com"] = true,
+    ["wpn_ak12_m1"] = true,
     
     ["wpn_ar15_freedom"] = true,
     
@@ -111,7 +115,7 @@ local bas_exact_matches = {
     ["wpn_sks_molot"] = true,
     
     ["wpn_svd_m1"] = true,
-    ["wpds"] = true,
+    ["wpn_svds"] = true,
     ["wpn_svds_pmc"] = true,
     
     ["wpn_vintorez_m1"] = true,
@@ -146,7 +150,8 @@ local bas_partial_matches = {
     "sig226",
     "sr1m",
     "sr2_",
-    "toz106"
+    "toz106",
+    "pmc"
 }
 
 function on_game_start()
