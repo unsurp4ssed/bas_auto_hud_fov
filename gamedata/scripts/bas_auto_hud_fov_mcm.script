@@ -8,6 +8,73 @@ local defaults = {
 local VANILLA_HUD_FOV = "hud_fov " .. defaults.mcm_vanilla_fov
 local BAS_HUD_FOV     = "hud_fov " .. defaults.mcm_bas_fov
 
+
+local OVERRIDES_FILE = "appdata/bas_fov_custom.txt"
+local custom_overrides = {} -- Stores [section] = "bas" or "vanilla"
+
+local function load_custom_overrides()
+    custom_overrides = {}
+    local f = io.open(OVERRIDES_FILE, "r")
+    if not f then return end
+    for line in f:lines() do
+        local sec, fov_type = string.match(line, "([^=]+)=([^=]+)")
+        if sec and fov_type then
+            custom_overrides[sec:match("^%s*(.-)%s*$")] = fov_type:match("^%s*(.-)%s*$")
+        end
+    end
+    f:close()
+end
+
+local function save_custom_overrides()
+    local f = io.open(OVERRIDES_FILE, "w+")
+    if not f then return end
+    for sec, fov_type in pairs(custom_overrides) do
+        f:write(sec .. "=" .. fov_type .. "\n")
+    end
+    f:close()
+end
+
+function add_active_to_bas()
+    local actor = db.actor
+    if not actor then return end
+    local wpn = actor:active_item()
+    if not wpn then
+        actor_menu.set_msg(1, "BaS Auto hud_fov: Add active weapon to BaS FOV list: No weapon in hands!", 2)
+        return
+    end
+    
+    local section = wpn:section()
+    custom_overrides[section] = "bas"
+    save_custom_overrides()
+    check_weapon_fov()
+    
+    actor_menu.set_msg(1, "BaS Auto hud_fov: Added '" .. section .. "' to BaS FOV list!", 3)
+end
+
+function add_active_to_vanilla()
+    local actor = db.actor
+    if not actor then return end
+    local wpn = actor:active_item()
+    if not wpn then
+        actor_menu.set_msg(1, "BaS Auto hud_fov: Add active weapon to Vanilla FOV list: No weapon in hands!", 2)
+        return
+    end
+    
+    local section = wpn:section()
+    custom_overrides[section] = "vanilla"
+    save_custom_overrides()
+    check_weapon_fov()
+    
+    actor_menu.set_msg(1, "BaS Auto hud_fov: Added '" .. section .. "' to Vanilla FOV list!", 3)
+end
+
+function clear_custom_overrides()
+    custom_overrides = {}
+    save_custom_overrides()
+    check_weapon_fov()
+    actor_menu.set_msg(1, "BaS Auto hud_fov: Cleared all custom weapon FOV overrides!", 3)
+end
+
 function on_mcm_load()
     local options = {
         id = "bas_auto_hud_fov",
@@ -16,6 +83,10 @@ function on_mcm_load()
             { id = "title", type = "slide", link = "ui_options_slider_player", text = "ui_mcm_bas_auto_hud_fov_title", size = { 512, 50 }, spacing = 20 },
             { id = "mcm_bas_fov", type = "track", val = 2, min = 0.1, max = 0.9, step = 0.01, def = defaults.mcm_bas_fov },
             { id = "mcm_vanilla_fov", type = "track", val = 2, min = 0.1, max = 0.9, step = 0.01, def = defaults.mcm_vanilla_fov },
+            { id = "line", type = "line" },
+            { id = "btn_add_bas", type = "button", functor = { add_active_to_bas } },
+            { id = "btn_add_vanilla", type = "button", functor = { add_active_to_vanilla } },
+            { id = "btn_clear_list", type = "button", functor = { clear_custom_overrides } },
         }
     }
     return options
@@ -155,6 +226,7 @@ local bas_partial_matches = {
 }
 
 function on_game_start()
+    load_custom_overrides()
     on_option_change()
     RegisterScriptCallback("actor_on_hud_animation_play", handle_weapon_change)
     RegisterScriptCallback("actor_on_item_to_slot", handle_weapon_change)
@@ -183,6 +255,11 @@ function check_weapon_fov()
     if not section then return true end
     
     local is_bas = false
+
+
+    -- Step 0: User custom overrides (highest priority)
+    if custom_overrides[section] then
+        is_bas = (custom_overrides[section] == "bas")
 
     -- Step 1: Check exact matches first (O(1) dictionary lookup - incredibly fast)
     if bas_exact_matches[section] then
