@@ -262,7 +262,7 @@ function check_weapon_fov()
         is_bas = (custom_overrides[section] == "bas")
 
     -- Step 1: Check exact matches first (O(1) dictionary lookup - incredibly fast)
-    if bas_exact_matches[section] then
+    elseif bas_exact_matches[section] then
         is_bas = true
     else
         -- Step 2: Fallback to partial matching if no exact match is found
