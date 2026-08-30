@@ -1,16 +1,18 @@
 -- Default Fallbacks
 local defaults = {
     mcm_bas_fov = 0.65,
-    mcm_vanilla_fov = 0.45
+    mcm_vanilla_fov = 0.45,
+    mcm_custom_fov = 0.40
 }
 
 -- Script to automatically adjust hud_fov between BaS and Vanilla weapons
 local VANILLA_HUD_FOV = "hud_fov " .. defaults.mcm_vanilla_fov
 local BAS_HUD_FOV     = "hud_fov " .. defaults.mcm_bas_fov
+local CUSTOM_HUD_FOV  = "hud_fov " .. defaults.mcm_custom_fov
 
 
 local OVERRIDES_FILE = "appdata/bas_fov_custom.txt"
-local custom_overrides = {} -- Stores [section] = "bas" or "vanilla"
+local custom_overrides = {} -- Stores [section] = "bas" or "vanilla" or "custom"
 
 local function load_custom_overrides()
     custom_overrides = {}
@@ -68,6 +70,23 @@ function add_active_to_vanilla()
     actor_menu.set_msg(1, "BaS Auto hud_fov: Added '" .. section .. "' to Vanilla FOV list!", 3)
 end
 
+function add_active_to_custom()
+    local actor = db.actor
+    if not actor then return end
+    local wpn = actor:active_item()
+    if not wpn then
+        actor_menu.set_msg(1, "BaS Auto hud_fov: Add active weapon to CUSTOM FOV list: No weapon in hands!", 2)
+        return
+    end
+    
+    local section = wpn:section()
+    custom_overrides[section] = "custom"
+    save_custom_overrides()
+    check_weapon_fov()
+    
+    actor_menu.set_msg(1, "BaS Auto hud_fov: Added '" .. section .. "' to CUSTOM FOV list!", 3)
+end
+
 function clear_custom_overrides()
     custom_overrides = {}
     save_custom_overrides()
@@ -83,9 +102,11 @@ function on_mcm_load()
             { id = "title", type = "slide", link = "ui_options_slider_player", text = "ui_mcm_bas_auto_hud_fov_title", size = { 512, 50 }, spacing = 20 },
             { id = "mcm_bas_fov", type = "track", val = 2, min = 0.1, max = 0.9, step = 0.01, def = defaults.mcm_bas_fov },
             { id = "mcm_vanilla_fov", type = "track", val = 2, min = 0.1, max = 0.9, step = 0.01, def = defaults.mcm_vanilla_fov },
+            { id = "mcm_custom_fov", type = "track", val = 2, min = 0.1, max = 0.9, step = 0.01, def = defaults.mcm_custom_fov },
             { id = "line", type = "line" },
             { id = "btn_add_bas", type = "button", functor = { add_active_to_bas } },
             { id = "btn_add_vanilla", type = "button", functor = { add_active_to_vanilla } },
+            { id = "btn_add_custom", type = "button", functor = { add_active_to_custom } },
             { id = "btn_clear_list", type = "button", functor = { clear_custom_overrides } },
         }
     }
@@ -96,13 +117,10 @@ function on_option_change()
     if ui_mcm then
         BAS_HUD_FOV     = "hud_fov " .. (ui_mcm.get("bas_auto_hud_fov/mcm_bas_fov") or defaults.mcm_bas_fov)
         VANILLA_HUD_FOV = "hud_fov " .. (ui_mcm.get("bas_auto_hud_fov/mcm_vanilla_fov") or defaults.mcm_vanilla_fov)
+        CUSTOM_HUD_FOV  = "hud_fov " .. (ui_mcm.get("bas_auto_hud_fov/mcm_custom_fov") or defaults.mcm_custom_fov)
     end
 end
 
-
-
--- 1. EXACT MATCHES: The section name must match these EXACTLY.
--- Put conflicting weapons here (like wpn_colt1911_n) so they don't false-positive vanilla names.
 local bas_exact_matches = {
 
     ["wpn_ak74_n"] = true,
@@ -202,7 +220,6 @@ local bas_exact_matches = {
     ["wpn_walther_p99_mod9"] = true,
 }
 
--- 2. PARTIAL MATCHES: The script will trigger if the section CONTAINS any of these.
 local bas_partial_matches = {
     "_bas",
     "wpn_ak5c",
@@ -234,7 +251,7 @@ function on_game_start()
 end
 
 function handle_weapon_change()
-    CreateTimeEvent("bas_fov_tracker", "update_fov", 0.1, check_weapon_fov)
+    CreateTimeEvent("bas_fov_tracker", "update_fov", 0.05, check_weapon_fov)
 end
 
 function check_weapon_fov()
@@ -254,31 +271,42 @@ function check_weapon_fov()
     local section = wpn:section()
     if not section then return true end
     
-    local is_bas = false
-
+    
+    local group = {
+    vanilla = 0,
+    bas = 1,
+    custom = 2
+}
+    local cur_group = group.vanilla;
 
     -- Step 0: User custom overrides (highest priority)
     if custom_overrides[section] then
-        is_bas = (custom_overrides[section] == "bas")
+        if custom_overrides[section] == "bas" then
+            cur_group = group.bas
+        elseif custom_overrides[section] == "custom" then
+            cur_group = group.custom
+        elseif custom_overrides[section] == "vanilla" then
+            cur_group = group.vanilla
+        end
 
-    -- Step 1: Check exact matches first (O(1) dictionary lookup - incredibly fast)
     elseif bas_exact_matches[section] then
-        is_bas = true
+        cur_group = group.bas
+    -- Step 2: Fallback to partial matching if no exact match is found
     else
-        -- Step 2: Fallback to partial matching if no exact match is found
         for i = 1, #bas_partial_matches do
             if string.find(section, bas_partial_matches[i], 1, true) then
-                is_bas = true
+                cur_group = group.bas
                 break
             end
         end
     end
     
-    if is_bas then
+    if cur_group == group.bas then
         exec_console_cmd(BAS_HUD_FOV)
+    elseif cur_group == group.custom then
+        exec_console_cmd(CUSTOM_HUD_FOV)
     else
         exec_console_cmd(VANILLA_HUD_FOV)
     end
-
     return true
 end

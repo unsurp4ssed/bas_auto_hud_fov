@@ -15,11 +15,17 @@
     <string id="ui_mcm_bas_auto_hud_fov_mcm_vanilla_fov">
         <text>Vanilla HUD FOV</text>
     </string>
+    <string id="ui_mcm_bas_auto_hud_fov_mcm_custom_fov">
+        <text>Custom HUD FOV</text>
+    </string>
     <string id="ui_mcm_bas_auto_hud_fov_btn_add_bas">
         <text>Add weapon in hands to the BaS list</text>
     </string>
     <string id="ui_mcm_bas_auto_hud_fov_btn_add_vanilla">
         <text>Add weapon in hands to the Vanilla list</text>
+    </string>
+    <string id="ui_mcm_bas_auto_hud_fov_btn_add_custom">
+        <text>Add weapon in hands to the separate CUSTOM list</text>
     </string>
     <string id="ui_mcm_bas_auto_hud_fov_btn_clear_list">
         <text>Reset Vanilla/BaS lists to defaults</text>
